@@ -96,3 +96,42 @@
 - `E:\WorkSpace\dsh-whale-widget\lib\index.js`（本次全部改动）
 - `E:\WorkSpace\.agent_tmp\whale-diag\build-test.mjs`（本次新增的诊断脚手架，`.agent_tmp` 已 gitignore；
   以后改气泡排版可 `node build-test.mjs` 重建复现页再量）
+
+## 2026-11-04 · fix: DeepSeek 官方余额源崩溃（createHash 未定义）
+
+**现象**
+- 切到 DeepSeek 官方服务后，右下角鲸鱼娘气泡显示 `DeepSeek 余额 / --`，第二行
+  `余额服务异常: create`（气泡宽度把完整 message 裁掉了）。
+
+**定位**
+- 直接请求挂件接口 `GET /dsh-whale/balance.json`，返回：
+  `{"ok":false,"code":"ERROR","error":"余额服务异常: createHash is not defined"}`
+- 该文案来自 `getBalance()` 的 catch 分支（lib/index.js:2416），说明 `getBalancePayload()`
+  整个 reject 了，而不是走 `{ok:false, code:'HTTP'|'NO_KEY'}` 这类正常失败分支。
+- 崩溃点：`fetchBalance()`（2034）与 `fetchAccountBalance()`（1979）里的
+  `accountTag: createHash('sha256')...` —— **文件从未 import `createHash`**
+  （头部只有 fs / os / path / fileURLToPath）。
+- 为什么以前不炸：`DEFAULT_DATA_SOURCE = 'commandcode'`，`.dshw-provider.json` 之前记忆的
+  也是 commandcode，官方分支从未被走到；7eeea57 引入 createHash 时就带着这个洞。
+  今天 `.dshw-provider.json` 被写成 `official`（2026-11-04T13:00:20Z），一进官方源立刻触发。
+
+**修复**
+- 头部补一行 `import { createHash } from 'node:crypto'`。
+
+**验证**
+- `node --check lib/index.js` → exit 0。
+- 触发热重载后请求 `/dsh-whale/balance.json`：
+  `{"ok":true,"totalBalance":7.43,"currency":"CNY","balanceSource":"apikey","source":"official",...}`
+- 等过 25s 缓存 TTL 再请求一次（updatedAt 13:03:19Z），仍是 ok:true →
+  真实请求路径成功，不是缓存假象。
+
+**生效方式**
+- link 包改动**不会**自动重载：HMR 只在「下一次 profile 重新组合」时替换已链接包的目标。
+  本次做法：给 `profiles/desktop/cordis.patch.yml` 追加一行注释触起重组合，验证通过后
+  已用备份原样还原（当前内容与改动前逐字节一致）。
+- 日常等价操作：改完 whale-widget 后重启 DSH，或在插件管理里触发一次 profile 重组。
+
+**涉及文件**
+- `E:\WorkSpace\dsh-whale-widget\lib\index.js`（+1 行 import）
+- `C:\Users\Vanem\.dsh\profiles\desktop\cordis.patch.yml`（临时触发行已还原；
+  备份 `cordis.patch.yml.bak-before-whale-fix-20261104`）

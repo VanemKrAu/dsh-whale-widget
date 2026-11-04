@@ -9,3 +9,4 @@
 |------|----------|----------|------|
 | 2026-09-30 | 修复 client.js 客户端入口格式（ESM → `window.__ModuleLoader__.load`），并整份恢复 desktop profile 的 `cordis.patch.yml` | LOG.md:7 | `ec9cdb` |
 | 2026-10-10 | 修复用量气泡文字溢出：文本块改锚椭圆形中心 + 显式宽度，新增 `fitBubbleText()` 按实测尺寸自缩，四角永不越出椭圆 | LOG.md:54 | `wip-bubble-fit` |
+| 2026-11-04 | 修复官方余额源崩溃（`余额服务异常: createHash is not defined`）：补 `import { createHash } from 'node:crypto'`，官方分支首次被走到才暴露 | LOG.md:100 | `wip-createhash` |
