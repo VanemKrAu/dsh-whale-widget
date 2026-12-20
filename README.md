@@ -287,4 +287,4 @@ curl http://127.0.0.1:3080/dsh-whale/last-turn.json
 
 ## 许可证
 
-本项目基于 **MIT License** 开源，详见 [LICENSE](LICENSE)。
+本项目基于 **MITNC-1.0** 开源，详见 [LICENSE](LICENSE)。
