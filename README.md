@@ -1,6 +1,10 @@
 # DSH 小鲸鱼余额挂件（DeepSeek Balance Whale Widget）
 
-[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
+<p>
+  <a href="https://github.com/delip/declauded"><img src="https://raw.githubusercontent.com/delip/declauded/main/svg/declauded-large.svg" alt="declauded" height="28"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-dc2626?style=for-the-badge&labelColor=24292f" alt="License: MITNC-1.0" height="28"></a>
+  <img src="https://img.shields.io/badge/Ecosystem-DSH%20Plugin-3b82f6?style=for-the-badge&labelColor=24292f" alt="DSH Plugin" height="28">
+</p>
 
 ![DSH 小鲸鱼余额挂件](assets/DSH2.png)
 
