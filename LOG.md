@@ -199,3 +199,22 @@
 **验证**
 - `node --check lib/index.js` 通过；`tools/test-vercel-token-pass.mjs` 7/7、`tools/test-gcp-credit.mjs` 6/6 通过。
 - 重载后真实页面：第一页仍为 `Vercel 月已用 3.3%` / `5小时已用 16.3%`；第二页实际四行 `Vercel Token Pass | 96.7% | 当月套餐剩余额度 | 当月套餐还剩30天到期`，fit≈0.87，四行均为单行（height 15/25/15/15px，nowrap），截图确认清晰无折行。
+
+## 2026-12-24 — fix: Vercel 第二页改「说明在左 + 百分比在右」三行版，移除两行相同灰字
+
+**用户反馈**
+- 第二页下面两行（`当月套餐剩余额度` / `当月套餐还剩30天到期`）外观一模一样、分不清主次；要求把倒数第二行（`当月套餐剩余额度`）放到上面百分比的左边；第一页按原设计不要动。
+
+**改动（lib/index.js）**
+- 撤回上一版的第 4 行元素 `extraEl` 与 `.dshwv-sub` 样式，气泡恢复三行结构（第一页和其它数据源零影响）。
+- 新增 `applyVercelMonthlyCard(card)`：Vercel 第二页专用渲染。
+  - 第1行：蓝色小标题 `Vercel Token Pass`（`dshwv-label`）。
+  - 第2行：`amountEl` 改为 flex 行（`dshwv-card-row`），内含左侧深蓝加粗 **`dshwv-card-cap`（说明「当月套餐剩余额度」，54u，#536ba9，600）** + 右侧大号 **`dshwv-card-val`（绿色剩余百分比，104u，800）**，基线对齐、间距 14u。
+  - 第3行：唯一的灰色小字 `dshwv-hint` = `当月套餐还剩30天到期`（nowrap）。
+- `buildVercelLines()` 月度百分比分支（以及缺 granted 的金额兜底分支）改为返回 `{ __card:'vercelMonthly', title, caption, value, valueColor, expiry }`；`applyBubbleLines` 识别 `__card` 转交 `applyVercelMonthlyCard`。`restoreBubbleLines` 的 `render()` 会用 `textContent` 清掉卡片内部 span，第一页显示路径完全未改。
+- 第一页（鲸鱼旁 + 点第一下气泡）：仍为 `Vercel 月已用 X%` / `5小时已用 Y%`，未改任何文案、样式或逻辑。
+- `widget.js?v=9` → `v=10`；测试断言同步（断言不再存在 `extraEl`，新增 `applyVercelMonthlyCard`、`__card:'vercelMonthly'`、`dshwv-card-row`）。
+
+**验证**
+- `node --check lib/index.js` 通过；Vercel 7/7、GCP 6/6 通过。
+- 重载后真实页面（v10）：第一页 `Vercel 月已用 3.7%` / `5小时已用 18.7%`（与改动前一致）；第二页 DOM 三行：`Vercel Token Pass`、flex 行内左 `当月套餐剩余额度`(x=1016..1132, 深蓝 14.2px) 右 `96.3%`(x=1136..1222, 绿色 27.4px)、底部唯一灰字 `当月套餐还剩30天到期`(rgb(159,176,217), 14.8px)；fit≈0.78，截图确认说明在左、百分比在右、底部单行灰字清晰。

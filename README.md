@@ -31,7 +31,7 @@ DeepSeek Harness（DSH）Web 界面右下角的常驻余额挂件：小鲸鱼气
   - 判定规则：模型 id 带 provider 前缀（如 `deepseek/deepseek-v4-flash`）= CommandCode；不带前缀（如 `deepseek-v4-flash`、`deepseek-chat`）= DeepSeek 官方
   - 菜单「计费」默认 **自动跟随(推荐)**，也可手动强制指定
 - 📈 **CommandCode 用量显示**：主数字 = 当月**已用**额度百分比；副行 = 5 小时窗口已用；点击气泡显示峰谷时段
-- 🔀 **Vercel Token Pass 订阅用量（新增）**：当前会话走 `vercel-ai-gateway` 时自动跟随 —— 第一页：主数字 = 订阅周期（月）**已用**额度百分比，第二行 = `5小时已用 X%`；再点一下气泡进入第二页（月度套餐卡：`Vercel Token Pass` / 月**剩余**百分比大数字 / `当月套餐剩余额度` / 最底灰字 `当月套餐还剩N天到期`，不再重复 5 小时信息，单行不倒计时不断行）。**不显示峰谷时段，也不显示任何「花了多少刀」的金额。**
+- 🔀 **Vercel Token Pass 订阅用量（新增）**：当前会话走 `vercel-ai-gateway` 时自动跟随 —— 第一页（保持原设计）：主数字 = 订阅周期（月）**已用**额度百分比，第二行 = `5小时已用 X%`；再点一下气泡进入第二页（月度套餐卡，三行）：`Vercel Token Pass` / **同一行** 左侧深蓝 `当月套餐剩余额度` + 右侧大号绿色月**剩余**百分比 / 最底唯一灰字 `当月套餐还剩N天到期`。第二页不再有 5 小时信息、不再有两行外观相同的灰字，全部单行不折行。**不显示峰谷时段，也不显示任何「花了多少刀」的金额。**
   - 数据源：宿主用 `VERCEL_AI_GATEWAY_API_KEY` 调 `GET https://ai-gateway.vercel.sh/v1/credits`，读 `token_pass.window.used/limit`（5h 窗口）与 `token_pass.granted/remaining`（订阅周期账本）。
   - 必须用拥有 Token Pass 的团队的**普通 AI Gateway key**；Token Pass 专属 key 调 `/v1/credits` 会被 Vercel 403 拒绝。
   - 没有生效中的 Token Pass 时退回显示 AI Gateway 余额（`balance`，USD，无百分比）；无 `granted` 时只显示 `remaining` 金额，不编造百分比。
@@ -243,7 +243,7 @@ Remove-Item "$web\DSniang02.png" -ErrorAction SilentlyContinue
 
 - **主数字（鲸鱼旁）**：订阅周期（月）**已用**额度百分比 = `(token_pass.granted - token_pass.remaining) / token_pass.granted`，标签为「Vercel 月已用」。
 - **第二行**：`5小时已用 X%` = `token_pass.window.used / token_pass.window.limit`。
-- **气泡第二页（点一下气泡）**：月度套餐卡，固定四行、均为单行不折行：① 小标题 `Vercel Token Pass`；② 大数字 = 月**剩余**百分比（如 `96.7%`）；③ 说明 `当月套餐剩余额度`（放在原来 5 小时那一行的位置）；④ 最底灰字 `当月套餐还剩30天到期`（月度重置 / 套餐到期倒计时，只显示剩余天数，不再重复额度）。不再出现 5 小时信息（第一页已有），不是随机台词，也**不显示空闲/高峰时段**（Vercel 全天同一计价，没有峰谷定价）。
+- **气泡第二页（点一下气泡）**：月度套餐卡，三行、均为单行不折行：① 小标题 `Vercel Token Pass`（蓝色）；② 同一行：左侧深蓝加粗说明 `当月套餐剩余额度`，紧挨着右侧大号绿色数字 = 月**剩余**百分比（如 `96.3%`），基线对齐；③ 最底唯一灰字 `当月套餐还剩30天到期`（月度重置 / 套餐到期倒计时，只显示剩余天数）。第二页不再出现 5 小时信息（第一页已有）、不再有两行外观一样的灰字，不是随机台词，也**不显示空闲/高峰时段**（Vercel 全天同一计价，没有峰谷定价）。第一页（鲸鱼本体与点第一下气泡的数据摘要）保持原设计不变。
 - 注意：Vercel 目前只返回 **5 小时窗口 + 订阅周期（月）** 两个额度口径，没有单独的「周额度」字段；两个百分比都是「已用」口径，不展示美元消费金额。
 - Vercel 的 `granted` / `remaining` / `window.limit` / `window.used` 是额度记账单位（字符串或数字都兼容），百分比由原始值直接计算；`window` 为 `null`（Token Pass Plus 等）时只显示月度。
 - 凭据只留在 DSH 宿主侧解析并请求 Vercel，浏览器只拿到归一化后的百分比/重置时间，不含 API key。

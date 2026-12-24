@@ -148,7 +148,10 @@ try {
   assert.match(wRes.text, /5小时已用 /);
   assert.match(wRes.text, /当月套餐剩余额度/);
   assert.match(wRes.text, /当月套餐还剩/);
-  assert.match(wRes.text, /textBox\.appendChild\(extraEl\)/);
+  assert.match(wRes.text, /function applyVercelMonthlyCard\(/);
+  assert.match(wRes.text, /__card: 'vercelMonthly'/);
+  assert.match(wRes.text, /dshwv-card-row/);
+  assert.equal(/extraEl/.test(wRes.text), false, '第二页不再使用第 4 行元素/两行相同灰字');
   assert.match(wRes.text, /monthExpiryText/);
   assert.match(wRes.text, /function buildVercelLines\(\)/);
   assert.match(wRes.text, /bubbleRandomLines = \(state\.source === 'vercel' && state\.vc\) \? buildVercelLines\(\) : pickRandomLines\(\)/);
