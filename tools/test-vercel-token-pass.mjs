@@ -146,6 +146,10 @@ try {
   assert.match(wRes.text, /state\.vc = ns === 'vercel'/);
   assert.match(wRes.text, /月已用 /);
   assert.match(wRes.text, /5小时已用 /);
+  assert.match(wRes.text, /当月套餐剩余额度/);
+  assert.match(wRes.text, /当月套餐还剩/);
+  assert.match(wRes.text, /textBox\.appendChild\(extraEl\)/);
+  assert.match(wRes.text, /monthExpiryText/);
   assert.match(wRes.text, /function buildVercelLines\(\)/);
   assert.match(wRes.text, /bubbleRandomLines = \(state\.source === 'vercel' && state\.vc\) \? buildVercelLines\(\) : pickRandomLines\(\)/);
   console.log('1. widget.js 语法校验 & Vercel 分支存在: PASS');

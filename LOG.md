@@ -179,3 +179,23 @@
 
 **同轮环境处理（不在本仓库）**
 - DSH 0.3 后第三方 `dsh-mcp-manager` 0.6.0 报 `cannot get property "root" without inject`（之后还有 `e.tools.schemas is not a function`）。已将 `~/.dsh/mcp-servers.json` 的 9 个服务器迁移到官方 `@deepseek-ai/dsh-mcp-manager` 的 `config.servers`（profile `cordis.patch.yml`，移除第三方 insert 行），官方管理器已注册 116 个 `mcp__` 工具；`filmcraft` 的 `D:\Program Files\FilmCraft\filmcraft-cli.exe` 不存在，需重装/改路径；`rea` 仍为 disabled。
+
+## 2026-12-24 — fix: Vercel 第二页重排为「月度套餐卡」（4 行单行版）
+
+**用户反馈**
+- 第二页 `5小时已用 8.1% · 重置 4h11m` 被折成两行，"重置"和倒计时断开，看不清；且第一页已经有 5 小时信息，第二页再放 5 小时是重复。
+- 要求：去掉第二页的 5 小时；大数字显示月剩余；把"当月套餐剩余额度"放到原来 5 小时那一行的位置；最底灰字只显示"当月套餐还剩几天到期"；不要出现两行折断。
+
+**改动（lib/index.js）**
+- 气泡文字从 3 行扩到 4 行：新增 `extraEl`（默认隐藏，不影响其它源的三行布局）；`fitBubbleText()`、`applyBubbleLines()`、`restoreBubbleLines()`、`showCostBubble()` 同步处理第 4 行；新增样式 `S → dshwv-sub`（灰蓝说明文字）。
+- `buildVercelLines()` 重写为月度套餐卡（Vercel 专用第二页）：
+  1. `Vercel Token Pass`（小标题）
+  2. `96.7%`（大数字 = `monthlyRemainPct`，月剩余百分比）
+  3. `当月套餐剩余额度`（说明行，占原 5 小时那行位置）
+  4. `当月套餐还剩30天到期`（最底灰字，只表示距月重置/套餐到期的剩余时间）
+- `resetCountdownText` → `monthExpiryText`：按天输出（<1 天时用小时/分钟，≤0 为"当月套餐已到期"）；所有第二页文本均 nowrap，不折行。
+- `widget.js?v=8` → `v=9`；`tools/test-vercel-token-pass.mjs` 断言更新（含 `extraEl`、`monthExpiryText`、`当月套餐剩余额度`、`当月套餐还剩`）。
+
+**验证**
+- `node --check lib/index.js` 通过；`tools/test-vercel-token-pass.mjs` 7/7、`tools/test-gcp-credit.mjs` 6/6 通过。
+- 重载后真实页面：第一页仍为 `Vercel 月已用 3.3%` / `5小时已用 16.3%`；第二页实际四行 `Vercel Token Pass | 96.7% | 当月套餐剩余额度 | 当月套餐还剩30天到期`，fit≈0.87，四行均为单行（height 15/25/15/15px，nowrap），截图确认清晰无折行。
