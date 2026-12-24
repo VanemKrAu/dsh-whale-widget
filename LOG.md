@@ -218,3 +218,20 @@
 **验证**
 - `node --check lib/index.js` 通过；Vercel 7/7、GCP 6/6 通过。
 - 重载后真实页面（v10）：第一页 `Vercel 月已用 3.7%` / `5小时已用 18.7%`（与改动前一致）；第二页 DOM 三行：`Vercel Token Pass`、flex 行内左 `当月套餐剩余额度`(x=1016..1132, 深蓝 14.2px) 右 `96.3%`(x=1136..1222, 绿色 27.4px)、底部唯一灰字 `当月套餐还剩30天到期`(rgb(159,176,217), 14.8px)；fit≈0.78，截图确认说明在左、百分比在右、底部单行灰字清晰。
+
+## 2026-12-24 — fix: 第一页回到 5 小时额度（大字）+ 重置倒计时；第二页说明缩为「月额度」并放大字号
+
+**用户反馈**
+- 第一页大字要显示「5小时额度」，小字显示 5 小时什么时候重置、写还剩多长时间；之前第一页被改成月已用是改错了，要恢复。
+- 第二页说明 `当月套餐剩余额度` 太长把整块字挤得太小，只写 `月额度` 三个字；不要写一大堆没必要的。
+
+**改动（lib/index.js）**
+- 宿主 `buildVercelPayload`（token_pass 分支）：`totalBalance`（第一页大字）改为 `fiveHourRemainPct`，无 5h 窗口时回退 `monthlyRemainPct`；`vc` 字段保持不变（已含 `fiveHourResetsAt` / `monthlyRemainPct` / `resetsAt`）。`todayUsage` 仍为 5h 已用%（兼容旧字段）。
+- 客户端第一页标签（syncSourceLabel / restoreBubbleLines）：Token Pass 常态 → `5小时额度`；无 5h 窗口（Plus）→ `月额度`；credits 回退 `Vercel 赠金余额`；无 granted 旧格式 `Vercel 剩余额度`。
+- 新增 `fiveHourResetText(iso)`：`还剩X小时Y分钟重置`（不足 1 小时用分钟；≤0 `即将重置`）。`render()` 的 vercel 分支小字改用该倒计时（正常走 `fiveHourResetsAt`；无 5h 窗口时显示月到期）。
+- 第二页 `buildVercelLines()` 卡片 `caption: '月额度'`；CSS：`.dshwv-card-cap` 54u→62u、`.dshwv-card-val` 104u→118u、gap 14u→12u。
+- `widget.js?v=10` → `v=11`；测试断言同步（主数字=5h 剩余%；Plus/极限边界；`月额度`；不再含旧长文案）。
+
+**验证**
+- `node --check lib/index.js` 通过；Vercel 7/7、GCP 6/6 通过。
+- 重载后真实页面（v11）：第一页 `5小时额度 | 78.0% | 还剩3小时27分钟重置`（点第一下气泡同样三行，截图确认）；第二页 `Vercel Token Pass | 月额度 95.5% | 当月套餐还剩30天到期`（flex 行：`月额度` 16.3px 深蓝在左、`95.5%` 31.1px 绿色在右；底部唯一灰字 14.8px），fit 0.78→0.93，截图确认字号明显变大、无折行。

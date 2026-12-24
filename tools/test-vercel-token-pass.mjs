@@ -144,9 +144,10 @@ try {
   assert.match(wRes.text, /Vercel Token Pass 用量/);
   assert.match(wRes.text, /state\.source === 'vercel'/);
   assert.match(wRes.text, /state\.vc = ns === 'vercel'/);
-  assert.match(wRes.text, /月已用 /);
-  assert.match(wRes.text, /5小时已用 /);
-  assert.match(wRes.text, /当月套餐剩余额度/);
+  assert.match(wRes.text, /5小时额度/);
+  assert.match(wRes.text, /function fiveHourResetText\(/);
+  assert.match(wRes.text, /月额度/);
+  assert.equal(/当月套餐剩余额度/.test(wRes.text), false, '第二页说明缩短为「月额度」三个字');
   assert.match(wRes.text, /当月套餐还剩/);
   assert.match(wRes.text, /function applyVercelMonthlyCard\(/);
   assert.match(wRes.text, /__card: 'vercelMonthly'/);
@@ -169,7 +170,7 @@ try {
   assert.equal(b0.source, 'vercel');
   assert.equal(b0.display, 'percent');
   assert.equal(b0.currency, 'USD');
-  assert.equal(b0.totalBalance, 25, '主数字应为月度已用% = (5-3.75)/5=25');
+  assert.equal(b0.totalBalance, 75, '第一页主数字应为 5h 剩余额度% = 100-25=75');
   assert.equal(b0.todayUsage, 25, '副行应为 5h 已用% = 0.25/1=25');
   assert.equal(b0.vc.mode, 'token_pass');
   assert.equal(b0.vc.monthlyUsedPct, 25);
@@ -227,7 +228,7 @@ try {
   nextCredits = { status: 200, body: { token_pass: { granted: '20', remaining: '5', resets_at: '2027-01-01T00:00:00.000Z', window: null } } };
   const bPlus = (await callRoute('/dsh-whale/balance.json')).json();
   assert.equal(bPlus.ok, true);
-  assert.equal(bPlus.totalBalance, 75, '月度已用% = (20-5)/20=75');
+  assert.equal(bPlus.totalBalance, 25, '无 5h 窗口时第一页主数字回退为月剩余% = 5/20=25');
   assert.equal(bPlus.vc.monthlyRemainPct, 25);
   assert.equal(bPlus.vc.fiveHourRemainPct, null);
   assert.equal(bPlus.vc.hasWindow, false);
@@ -250,7 +251,7 @@ try {
   assert.equal(bUsed.vc.fiveHourRemainPct, 0);
   assert.equal(bUsed.vc.fiveHourUsedPct, 100);
   assert.equal(bUsed.vc.monthlyRemainPct, 80);
-  assert.equal(bUsed.totalBalance, 20, '主数字为月度已用% = (5-4)/5=20');
+  assert.equal(bUsed.totalBalance, 0, '第一页主数字=5h 剩余% = 0（已用尽）');
   await selectChoice('commandcode');
   await selectChoice('vercel');
   nextCredits = { status: 200, body: { token_pass: { granted: '5', remaining: '4', window: { limit: '0', used: '0' } } } };
@@ -258,7 +259,7 @@ try {
   assert.equal(bZero.ok, true);
   assert.equal(bZero.vc.fiveHourRemainPct, null, 'limit=0 时 5h 百分比为 null 而不是 NaN/100');
   assert.equal(bZero.vc.monthlyRemainPct, 80);
-  assert.equal(bZero.totalBalance, 20);
+  assert.equal(bZero.totalBalance, 80, '5h 无可用窗口时回退月剩余% = 80');
   console.log('7. 5h 用尽=0% 与 limit=0 边界: PASS');
 
   console.log('\n[ALL PASS] 全部 7 项 Vercel Token Pass 集成检查通过');
