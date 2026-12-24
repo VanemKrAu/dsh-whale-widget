@@ -159,3 +159,23 @@
 
 **涉及文件**
 - lib/index.js、README.md、tools/test-vercel-token-pass.mjs、LOG.md、LOG-INDEX.md
+
+## 2026-12-24 — fix: Vercel 源改「已用%」口径 + 重设计气泡第二页
+
+**用户反馈**
+- 鲸鱼娘上的大数字被误读成「今天用了 99 刀」；实际是百分比，不是美元金额（USD 只是 Vercel 额度记账单位的货币标签）。
+- 要求：主数字改为已使用百分比；第二行改成「5小时已用百分之多少」；不要出现「用了多少刀」；Vercel 无峰谷定价，不要显示空闲/高峰时段；把点气泡后的第二页重新设计成有用的信息。
+
+**改动（lib/index.js）**
+- `buildVercelPayload`：主数字 `totalBalance` 改为月度已用% `monthlyUsedPct`（缺月度时退 `fiveHourUsedPct`）；`todayUsage` 改为 5h 已用% `fiveHourUsedPct`；Token Pass 模式下不下发 `isPeak` / `peakNextChangeAt`。
+- 客户端标签：Token Pass 模式为「Vercel 月已用」（`display=amount` 的旧格式回退为「Vercel 剩余额度」）；第二行 hint 为 `5小时已用 X%`。
+- 新增 `buildVercelLines()`：Token Pass 的气泡第二页固定显示 `Vercel Token Pass` / `月已用 X%` / `5小时已用 Y% · 重置倒计时`；无峰谷文案，无 USD 消费金额。credits 回退仅显示「Vercel AI Gateway 赠金 / 余额 / 当前可用余额」；缺 granted 的旧格式只报剩余金额不编百分比。
+- 气泡点击：Vercel 源固定走 `buildVercelLines()`（不再随机台词/峰谷页），其它源保持原随机台词。
+- `widget.js?v=6` → `v=7`；`tools/test-vercel-token-pass.mjs` 断言同步（主数字=月度已用%，hint=5h 已用%）。
+
+**验证**
+- `node --check lib/index.js` 通过；`tools/test-vercel-token-pass.mjs` 7/7、`tools/test-gcp-credit.mjs` 6/6 通过。
+- 重载后真实页面：主界面 `Vercel 月已用 1.6%` / `5小时已用 8.1%`；点鲸鱼再点气泡 → `Vercel Token Pass | 月已用 1.6% | 5小时已用 8.1% · 重置 4h11m`；气泡 fit≈0.84，截图确认排版正常无溢出。
+
+**同轮环境处理（不在本仓库）**
+- DSH 0.3 后第三方 `dsh-mcp-manager` 0.6.0 报 `cannot get property "root" without inject`（之后还有 `e.tools.schemas is not a function`）。已将 `~/.dsh/mcp-servers.json` 的 9 个服务器迁移到官方 `@deepseek-ai/dsh-mcp-manager` 的 `config.servers`（profile `cordis.patch.yml`，移除第三方 insert 行），官方管理器已注册 116 个 `mcp__` 工具；`filmcraft` 的 `D:\Program Files\FilmCraft\filmcraft-cli.exe` 不存在，需重装/改路径；`rea` 仍为 disabled。

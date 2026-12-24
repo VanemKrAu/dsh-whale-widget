@@ -31,7 +31,7 @@ DeepSeek Harness（DSH）Web 界面右下角的常驻余额挂件：小鲸鱼气
   - 判定规则：模型 id 带 provider 前缀（如 `deepseek/deepseek-v4-flash`）= CommandCode；不带前缀（如 `deepseek-v4-flash`、`deepseek-chat`）= DeepSeek 官方
   - 菜单「计费」默认 **自动跟随(推荐)**，也可手动强制指定
 - 📈 **CommandCode 用量显示**：主数字 = 当月**已用**额度百分比；副行 = 5 小时窗口已用；点击气泡显示峰谷时段
-- 🔀 **Vercel Token Pass 订阅用量（新增）**：当前会话走 `vercel-ai-gateway` 时自动跟随 —— 主数字 = 订阅周期（月）**剩余**额度百分比，副行 = 5 小时窗口**剩余**百分比；点击气泡可看 5h 与月的重置倒计时与已用百分比。
+- 🔀 **Vercel Token Pass 订阅用量（新增）**：当前会话走 `vercel-ai-gateway` 时自动跟随 —— 主数字 = 订阅周期（月）**已用**额度百分比，第二行 = `5小时已用 X%`；再点一下气泡进入专用用量页（月已用% / 5小时已用% / 5小时重置倒计时）。**不显示峰谷时段，也不显示任何「花了多少刀」的金额。**
   - 数据源：宿主用 `VERCEL_AI_GATEWAY_API_KEY` 调 `GET https://ai-gateway.vercel.sh/v1/credits`，读 `token_pass.window.used/limit`（5h 窗口）与 `token_pass.granted/remaining`（订阅周期账本）。
   - 必须用拥有 Token Pass 的团队的**普通 AI Gateway key**；Token Pass 专属 key 调 `/v1/credits` 会被 Vercel 403 拒绝。
   - 没有生效中的 Token Pass 时退回显示 AI Gateway 余额（`balance`，USD，无百分比）；无 `granted` 时只显示 `remaining` 金额，不编造百分比。
@@ -241,10 +241,10 @@ Remove-Item "$web\DSniang02.png" -ErrorAction SilentlyContinue
 
 当会话模型走 `vercel-ai-gateway`（如 `deepseek/deepseek-v4.1-flash`）且菜单为「自动跟随」时，挂件自动切到 Vercel 源：
 
-- **主数字**：订阅周期（月）**剩余**额度百分比 = `token_pass.remaining / token_pass.granted`。
-- **副行**：5 小时窗口**剩余**百分比 = `1 - token_pass.window.used / token_pass.window.limit`。
-- **点击气泡**：第一行 5h 剩余% + 重置倒计时；第二行 月剩余% + 重置倒计时（`resets_at`）。
-- 注意：Vercel 目前只返回 **5 小时窗口 + 订阅周期（月）** 两个额度口径，没有单独的「周额度」字段；本挂件显示的第二个百分比就是月度额度（重置日见气泡倒计时）。
+- **主数字（鲸鱼旁）**：订阅周期（月）**已用**额度百分比 = `(token_pass.granted - token_pass.remaining) / token_pass.granted`，标签为「Vercel 月已用」。
+- **第二行**：`5小时已用 X%` = `token_pass.window.used / token_pass.window.limit`。
+- **气泡第二页（点一下气泡）**：专用额度明细页，固定显示 `Vercel Token Pass` / `月已用 X%` / `5小时已用 Y% · 重置倒计时`；不再是随机台词，也**不显示空闲/高峰时段**（Vercel 全天同一计价，没有峰谷定价）。
+- 注意：Vercel 目前只返回 **5 小时窗口 + 订阅周期（月）** 两个额度口径，没有单独的「周额度」字段；两个百分比都是「已用」口径，不展示美元消费金额。
 - Vercel 的 `granted` / `remaining` / `window.limit` / `window.used` 是额度记账单位（字符串或数字都兼容），百分比由原始值直接计算；`window` 为 `null`（Token Pass Plus 等）时只显示月度。
 - 凭据只留在 DSH 宿主侧解析并请求 Vercel，浏览器只拿到归一化后的百分比/重置时间，不含 API key。
 

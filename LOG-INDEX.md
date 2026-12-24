@@ -11,3 +11,4 @@
 | 2026-10-10 | 修复用量气泡文字溢出：文本块改锚椭圆形中心 + 显式宽度，新增 `fitBubbleText()` 按实测尺寸自缩，四角永不越出椭圆 | LOG.md:54 | `wip-bubble-fit` |
 | 2026-11-04 | 修复官方余额源崩溃（`余额服务异常: createHash is not defined`）：补 `import { createHash } from 'node:crypto'`，官方分支首次被走到才暴露 | LOG.md:100 | `wip-createhash` |
 | 2026-12-24 | 新增 Vercel Token Pass 订阅用量源（`/v1/credits`：月剩% + 5h剩% + 重置倒计时，自动跟随 `vercel-ai-gateway`）；工作区此前未提交的 GCP 赠金池与气泡自适应改动一并入库 | LOG.md:138 | `wip-vercel-token-pass` |
+| 2026-12-24 | Vercel 源改「已用%」口径（主=月已用%，第二行=5小时已用%），气泡第二页改为专用用量明细（无峰谷/无美元消费金额） | LOG.md:163 | `wip-vercel-usedpct` |
