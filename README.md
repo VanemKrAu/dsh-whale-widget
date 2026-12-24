@@ -31,6 +31,11 @@ DeepSeek Harness（DSH）Web 界面右下角的常驻余额挂件：小鲸鱼气
   - 判定规则：模型 id 带 provider 前缀（如 `deepseek/deepseek-v4-flash`）= CommandCode；不带前缀（如 `deepseek-v4-flash`、`deepseek-chat`）= DeepSeek 官方
   - 菜单「计费」默认 **自动跟随(推荐)**，也可手动强制指定
 - 📈 **CommandCode 用量显示**：主数字 = 当月**已用**额度百分比；副行 = 5 小时窗口已用；点击气泡显示峰谷时段
+- 🔀 **Vercel Token Pass 订阅用量（新增）**：当前会话走 `vercel-ai-gateway` 时自动跟随 —— 主数字 = 订阅周期（月）**剩余**额度百分比，副行 = 5 小时窗口**剩余**百分比；点击气泡可看 5h 与月的重置倒计时与已用百分比。
+  - 数据源：宿主用 `VERCEL_AI_GATEWAY_API_KEY` 调 `GET https://ai-gateway.vercel.sh/v1/credits`，读 `token_pass.window.used/limit`（5h 窗口）与 `token_pass.granted/remaining`（订阅周期账本）。
+  - 必须用拥有 Token Pass 的团队的**普通 AI Gateway key**；Token Pass 专属 key 调 `/v1/credits` 会被 Vercel 403 拒绝。
+  - 没有生效中的 Token Pass 时退回显示 AI Gateway 余额（`balance`，USD，无百分比）；无 `granted` 时只显示 `remaining` 金额，不编造百分比。
+  - 解析口径参考社区实测项目：[kydorn/openchamber-vercel-usage](https://github.com/kydorn/openchamber-vercel-usage)、[gaoliang/dsh-vercel-token-pass](https://github.com/gaoliang/dsh-vercel-token-pass)。
 - 🧾 **每轮消耗弹窗（CommandCode 口径）**：每轮对话结束弹出本轮真实 token 量与剩余月额度
 - ⏰ **峰谷时段**：与 DeepSeek 官方同一判定 —— **北京时间周一至周五（不含中国法定节假日）9:00–12:00 / 14:00–18:00 为高峰**；**周末、调休上班的周末、以及中国法定节假日全天均按空闲时段**。已内置 2026 年放假表，倒计时用的「下一切换点」也按同一规则计算（不再把国庆/中秋这类假期算成高峰）
 - ⏳ **时段倒计时**：气泡的峰谷行附带「距高峰 / 距空闲」倒计时（`d/h/m`，如 `2h15m`）
@@ -44,7 +49,7 @@ DeepSeek Harness（DSH）Web 界面右下角的常驻余额挂件：小鲸鱼气
 | 前置项 | 说明 |
 | --- | --- |
 | DSH | DeepSeek Harness，`web` profile（本插件为宿主侧 bundle 插件） |
-| 凭据 | 至少配置 `DEEPSEEK_API_KEY`（读官方余额）；如需 CommandCode 用量再配 `COMMANDCODE_API_KEY` |
+| 凭据 | 按计费源选配：`DEEPSEEK_API_KEY`（官方余额）／`COMMANDCODE_API_KEY`（CommandCode 用量）／`VERCEL_AI_GATEWAY_API_KEY`（Vercel Token Pass 用量） |
 | 依赖 | 插件自包含（assets 随包、无外部 npm 依赖），仅用 Node 内置模块 |
 
 凭据通过 DSH 凭据系统读取（`~/.dsh/.credentials.yaml`）：插件只调用 `ctx.credentials.resolve()`，**不会把密钥写入插件目录、配置文件或日志**。
@@ -68,7 +73,7 @@ dsh plugin --profile web add github:VanemKrAu/dsh-whale-widget
 - 🖱️ **拖拽 + 四边四分之一吸附**（左/右/上/下，角落可组合）
 - 🔄 左吸附时整体**水平镜像翻转**（文字同步反向、带动画）
 - 🧸 **按压 Q 弹**玩偶效果（按压时底部坐标不变）
-- 🎚️ **汉堡菜单**（悬停鲸鱼右上角出现）：大小滑块（0.6–2.5 倍）、音效切换（小黄鸭 / 音效1）、音量调节、**计费**（自动跟随(推荐) / 官方·余额(记账) / 官方·余额(令牌) / CommandCode 用量）、峰谷提示文案（默认 / 梁文峰谷 / !?强强?!）、气泡开关、每轮消耗提示、自动关闭秒数、**避让滚动条**（开关 + 宽度 px，默认 17px，关闭则贴边）
+- 🎚️ **汉堡菜单**（悬停鲸鱼右上角出现）：大小滑块（0.6–2.5 倍）、音效切换（小黄鸭 / 音效1）、音量调节、**计费**（自动跟随(推荐) / 官方·余额(记账) / 官方·余额(令牌) / CommandCode 用量 / Vercel Token Pass 用量 / GCP 赠金池）、峰谷提示文案（默认 / 梁文峰谷 / !?强强?!）、气泡开关、每轮消耗提示、自动关闭秒数、**避让滚动条**（开关 + 宽度 px，默认 17px，关闭则贴边）
 - 🔊 **音效**：按压/松手音效（可选包内 mp3，缺失时静默降级）
 - 💬 **随机台词**：点击气泡切换随机台词段（加权随机，含峰谷提示/今日已用/gif 动图/卖萌吐槽），再点一次关闭；气泡总显示 5 秒自动收起
 - 📐 随浏览器窗口自动缩放；文字位置/字号与图片联动
@@ -215,19 +220,33 @@ Remove-Item "$web\DSniang02.png" -ErrorAction SilentlyContinue
 
 - **`DEEPSEEK_API_KEY`**（必需）：DeepSeek API 密钥，用于拉取余额（`api.deepseek.com/user/balance`）。在 DSH 凭据服务中配置即可（`dsh` 的凭据管理界面 / `.dsh/.credentials.yaml`）。
 - **`COMMANDCODE_API_KEY`**（可选）：要看 CommandCode 订阅用量时才需要。
+- **`VERCEL_AI_GATEWAY_API_KEY`**（可选）：要看 Vercel Token Pass 订阅用量时才需要。需是同团队的普通 AI Gateway key（Token Pass 专属 key 查 `/v1/credits` 会 403）。
 
-### 菜单「计费」的四个选项
+### 菜单「计费」的选项
 
 挂件菜单里的「**计费**」下拉决定主数字按哪种口径显示：
 
 | 选项 | 主数字 | 需要的凭据 |
 | --- | --- | --- |
-| **自动跟随(推荐)** | 按当前会话实际模型，自动在官方余额 / CommandCode 用量之间切换 | `DEEPSEEK_API_KEY`（+ `COMMANDCODE_API_KEY`） |
+| **自动跟随(推荐)** | 按当前会话实际 provider/模型，自动在官方余额 / CommandCode / Vercel Token Pass / GCP 赠金池之间切换 | 对应源的凭据 |
 | **官方 · 余额(记账)** | DeepSeek 余额（¥），今日已用靠余额差值记账 | `DEEPSEEK_API_KEY` |
 | **官方 · 余额(令牌)** | DeepSeek 余额（¥），今日已用调平台用量接口精确换算 | `DEEPSEEK_API_KEY` + `DEEPSEEK_PLATFORM_TOKEN` |
 | **CommandCode 用量** | CommandCode 当月已用额度（%） | `COMMANDCODE_API_KEY` |
+| **Vercel Token Pass 用量** | Vercel 订阅周期（月）剩余额度（%），副行 5h 窗口剩余（%） | `VERCEL_AI_GATEWAY_API_KEY` |
+| **GCP 赠金池** | 本地估算的 GCP 赠金剩余（NT$） | 无（本地账本） |
 
-判定规则：模型 id 带 provider 前缀（如 `deepseek/deepseek-v4-flash`）→ CommandCode；不带前缀（如 `deepseek-chat`）→ DeepSeek 官方。
+判定规则（按优先级）：provider 含 `vercel`（如 `vercel-ai-gateway`）或模型带 `vercel-ai-gateway/`、`vercel/` 前缀 → Vercel Token Pass；provider `vertex-gemini`（或 `vertex-gemini/` 前缀）→ GCP 赠金池；provider `commandcode` → CommandCode；provider `deepseek` / `deepseek-account` / `llm-deepseek`，或不带 provider 前缀的 `deepseek*` 模型 → DeepSeek 官方；其余带 `/` provider 前缀的模型按 CommandCode 处理。
+
+### Vercel Token Pass 用量（`/v1/credits`）
+
+当会话模型走 `vercel-ai-gateway`（如 `deepseek/deepseek-v4.1-flash`）且菜单为「自动跟随」时，挂件自动切到 Vercel 源：
+
+- **主数字**：订阅周期（月）**剩余**额度百分比 = `token_pass.remaining / token_pass.granted`。
+- **副行**：5 小时窗口**剩余**百分比 = `1 - token_pass.window.used / token_pass.window.limit`。
+- **点击气泡**：第一行 5h 剩余% + 重置倒计时；第二行 月剩余% + 重置倒计时（`resets_at`）。
+- 注意：Vercel 目前只返回 **5 小时窗口 + 订阅周期（月）** 两个额度口径，没有单独的「周额度」字段；本挂件显示的第二个百分比就是月度额度（重置日见气泡倒计时）。
+- Vercel 的 `granted` / `remaining` / `window.limit` / `window.used` 是额度记账单位（字符串或数字都兼容），百分比由原始值直接计算；`window` 为 `null`（Token Pass Plus 等）时只显示月度。
+- 凭据只留在 DSH 宿主侧解析并请求 Vercel，浏览器只拿到归一化后的百分比/重置时间，不含 API key。
 
 ### 官方口径下的两种用量算法
 
@@ -294,6 +313,7 @@ curl http://127.0.0.1:3080/dsh-whale/last-turn.json
 - **图片不显示**：确认 `assets/DSniang1.png` 在插件包内，且没有把旧文件放在 profile 里占用了同名路由。
 - **余额报「未配置 DEEPSEEK_API_KEY」**：去 DSH 配置凭据。
 - **CommandCode 用量显示 --**：确认已配置 `COMMANDCODE_API_KEY`，并在菜单「计费」里选中「CommandCode 用量」或「自动跟随(推荐)」。
+- **Vercel Token Pass 用量显示 --**：确认已配置 `VERCEL_AI_GATEWAY_API_KEY`（标准 AI Gateway key，非 Token Pass 专属 key）；当前会话 provider 为 `vercel-ai-gateway` 或手动在菜单选「Vercel Token Pass 用量」。若接口返回 403，按提示换普通 AI Gateway key；没有生效中的 Token Pass 会退回显示 AI Gateway 余额（$）。
 - **今日已用显示 --**：记账口径下需要先跑一次余额观测（60 秒内自动完成）；令牌口径需要配置 `DEEPSEEK_PLATFORM_TOKEN`。
 - **每轮消耗不显示**：确认菜单「每轮消耗提示」已勾选；一轮对话必须完整结束（turn/end）才会结算。
 - **没有声音**：确认 `assets/*.mp3` 在包内；若不想带音效文件，静默降级为无声音。
@@ -307,3 +327,11 @@ curl http://127.0.0.1:3080/dsh-whale/last-turn.json
 ## 许可证
 
 本项目基于 **MITNC-1.0** 开源，详见 [LICENSE](LICENSE)。
+
+## 致谢
+
+Vercel Token Pass 数据源（`GET /v1/credits` 的响应结构与 5h/月度口径）参考了以下 MIT 社区项目的实测结论与解析实现，特此致谢：
+
+- [kydorn/openchamber-vercel-usage](https://github.com/kydorn/openchamber-vercel-usage) — Vercel AI Gateway Usage for OpenChamber
+- [gaoliang/dsh-vercel-token-pass](https://github.com/gaoliang/dsh-vercel-token-pass) — Vercel Token Pass meter for DeepSeek Harness
+- [usxs/egern-vercel-token-pass](https://github.com/usxs/egern-vercel-token-pass) — Egern widget 的字段/边界口径参考

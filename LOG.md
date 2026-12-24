@@ -135,3 +135,27 @@
 - `E:\WorkSpace\dsh-whale-widget\lib\index.js`（+1 行 import）
 - `C:\Users\Vanem\.dsh\profiles\desktop\cordis.patch.yml`（临时触发行已还原；
   备份 `cordis.patch.yml.bak-before-whale-fix-20261104`）
+
+## 2026-12-24 — feat: Vercel Token Pass 订阅用量数据源（+ 工作区此前未提交的 GCP 赠金池改动一并入库）
+
+**背景**
+- 用户当前模型走 `vercel-ai-gateway` 的 `deepseek/deepseek-v4.1-flash`（订阅版），要求鲸鱼娘读取剩余额度。
+
+**调研**
+- GitHub 找到直接相关的 DSH 插件 `gaoliang/dsh-vercel-token-pass`、OpenChamber 扩展 `kydorn/openchamber-vercel-usage`、Egern 小部件 `usxs/egern-vercel-token-pass` 等（均为 MIT）。
+- 共同实测口径：`GET https://ai-gateway.vercel.sh/v1/credits`（Bearer 标准 AI Gateway key；Token Pass 专属 key 返回 403）→ `{ balance, total_used, token_pass:{ granted, remaining, resets_at, window:{ limit, used, started_at, resets_at } | null } }`。
+- 真实响应核对（2026-12-24）：granted=5、remaining≈4.965、resets_at=2027-01-23；window.limit=1、used≈0.035、resets_at 为 5 小时后 → 主显示月剩 99.3%、5h 剩 96.5%。
+- 结论：Vercel 只有 5h + 月度两个口径，没有周额度字段。
+
+**改动**
+- lib/index.js：新增 `fetchVercelTokenPass()` / `buildVercelPayload()`；`detectSource` 增加 provider 含 vercel 或 `vercel-*` 前缀 → `'vercel'`；`getBalancePayload` 加 vercel 分支；`normalizeDataSource` / `normalizeUsageChoice` / `readLastProvider` 支持 `'vercel'`；`settleTurn` 对 vercel 不弹每轮消耗。
+- 客户端（WIDGET_JS）：菜单加「Vercel Token Pass 用量」；新增 source `vercel` 的 label / 主数字 / 副行 / 气泡（5h 剩% + 月剩% + 重置倒计时）；`state.vc` 明细；`widget.js?v=5` → `v=6`。
+- 边界：`window=null` 仅显示月度；无 `granted` 退回剩余金额（不编造百分比）；`limit=0`/缺失不产生 NaN；`token_pass=null` 且有 `balance` 时退回 AI Gateway 余额；401/403/429/5xx 分类提示（403 专门提示换普通 key）。
+- `tools/test-vercel-token-pass.mjs`（新增 7 项集成测试）；`tools/test-gcp-credit.mjs` 回归通过。
+
+**验证**
+- `node --check lib/index.js` 通过；两套测试全部 PASS。
+- 触发 profile 重组（临时向 cordis.patch.yml 追加注释再还原，SHA256 与原始一致）后：`.dshw-provider.json` 记为 `vercel`；真实 DSH Web 页面（已登录）请求 `/dsh-whale/balance.json` 返回 `{"ok":true,"source":"vercel","totalBalance":99.3,"display":"percent","currency":"USD","todayUsage":96.5,...}`；DOM 显示 `Vercel Token Pass / 99.3% / 5h剩 96.5%`。
+
+**涉及文件**
+- lib/index.js、README.md、tools/test-vercel-token-pass.mjs、LOG.md、LOG-INDEX.md
