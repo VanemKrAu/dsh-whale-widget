@@ -15,3 +15,4 @@
 | 2026-12-24 | Vercel 第二页重排为月度套餐卡：大数字=月剩余%，说明行=当月套餐剩余额度，底行灰字=当月套餐还剩N天到期；全单行不折行，去掉重复的 5 小时信息 | LOG.md:183 | `wip-vercel-monthly-card` |
 | 2026-12-24 | Vercel 第二页三行版：当月套餐剩余额度移到百分比左侧同一行（深蓝说明+绿色大数字），底部只留唯一灰字到期倒计时；移除 extraEl，第一页保持原设计 | LOG.md:203 | `wip-vercel-card-inline` |
 | 2026-12-24 | 第一页改回：大字=5小时额度剩余%、小字=还剩…重置；第二页说明缩短为「月额度」并放大字号（cap 62u / val 118u），fit 0.78→0.93 | LOG.md:222 | `wip-vercel-5h-main` |
+| 2026-12-24 | 第一页第一行=模型提供商名 Vercel AI Gateway；第二行左「5小时使用」右已用%（paintMainAmount/动画同步）；第三行重置倒计时不变；第二页未动 | LOG.md:239 | `wip-vercel-provider-label` |

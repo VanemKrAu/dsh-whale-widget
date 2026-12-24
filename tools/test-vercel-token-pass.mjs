@@ -144,8 +144,12 @@ try {
   assert.match(wRes.text, /Vercel Token Pass 用量/);
   assert.match(wRes.text, /state\.source === 'vercel'/);
   assert.match(wRes.text, /state\.vc = ns === 'vercel'/);
-  assert.match(wRes.text, /5小时额度/);
+  assert.match(wRes.text, /5小时使用/);
+  assert.match(wRes.text, /Vercel AI Gateway/);
+  assert.equal(/capText = has5h \? '5小时已用'/.test(wRes.text), false, '第一页说明文案应为「5小时使用」');
   assert.match(wRes.text, /function fiveHourResetText\(/);
+  assert.match(wRes.text, /function paintMainAmount\(/);
+  assert.match(wRes.text, /isVercelTokenPassMain/);
   assert.match(wRes.text, /月额度/);
   assert.equal(/当月套餐剩余额度/.test(wRes.text), false, '第二页说明缩短为「月额度」三个字');
   assert.match(wRes.text, /当月套餐还剩/);
@@ -170,7 +174,7 @@ try {
   assert.equal(b0.source, 'vercel');
   assert.equal(b0.display, 'percent');
   assert.equal(b0.currency, 'USD');
-  assert.equal(b0.totalBalance, 75, '第一页主数字应为 5h 剩余额度% = 100-25=75');
+  assert.equal(b0.totalBalance, 25, '第一页主数字应为 5h 已用额度% = 0.25/1=25');
   assert.equal(b0.todayUsage, 25, '副行应为 5h 已用% = 0.25/1=25');
   assert.equal(b0.vc.mode, 'token_pass');
   assert.equal(b0.vc.monthlyUsedPct, 25);
@@ -251,7 +255,7 @@ try {
   assert.equal(bUsed.vc.fiveHourRemainPct, 0);
   assert.equal(bUsed.vc.fiveHourUsedPct, 100);
   assert.equal(bUsed.vc.monthlyRemainPct, 80);
-  assert.equal(bUsed.totalBalance, 0, '第一页主数字=5h 剩余% = 0（已用尽）');
+  assert.equal(bUsed.totalBalance, 100, '第一页主数字=5h 已用% = 1/1=100（已用尽）');
   await selectChoice('commandcode');
   await selectChoice('vercel');
   nextCredits = { status: 200, body: { token_pass: { granted: '5', remaining: '4', window: { limit: '0', used: '0' } } } };

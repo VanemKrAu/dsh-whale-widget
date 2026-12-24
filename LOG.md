@@ -235,3 +235,20 @@
 **验证**
 - `node --check lib/index.js` 通过；Vercel 7/7、GCP 6/6 通过。
 - 重载后真实页面（v11）：第一页 `5小时额度 | 78.0% | 还剩3小时27分钟重置`（点第一下气泡同样三行，截图确认）；第二页 `Vercel Token Pass | 月额度 95.5% | 当月套餐还剩30天到期`（flex 行：`月额度` 16.3px 深蓝在左、`95.5%` 31.1px 绿色在右；底部唯一灰字 14.8px），fit 0.78→0.93，截图确认字号明显变大、无折行。
+
+## 2026-12-24 — fix: 第一页第一行改为提供商名 Vercel AI Gateway；第二行改「5小时使用」+ 已用%
+
+**用户澄清**
+- 第一行要显示模型提供商的名字（与第二页最上方 Vercel 品牌名对应），不是产品名 Token Pass。
+- 第一页百分比左边写「5小时使用」、右边写**已使用**的百分比；第三行重置倒计时保持不变。
+
+**改动（lib/index.js）**
+- 第一页标题（syncSourceLabel / restoreBubbleLines）：Vercel Token Pass 常态标签改为 `Vercel AI Gateway`；第二页卡片标题仍由 `card.title` 写 `Vercel Token Pass`（未动）。
+- 宿主 `buildVercelPayload.totalBalance` 改回 `fiveHourUsedPct`（无 5h 窗口回退 `monthlyRemainPct`）；`todayUsage= fiveHourUsedPct`、`vc` 字段不变。
+- 新增 `isVercelTokenPassMain()` / `paintMainAmount(text)`：第一页主数字在 Vercel Token Pass 模式下用 flex 行渲染（左 `.dshwv-card-cap` = `5小时使用`，右 `.dshwv-card-val` = 已用%，≥80% 红色否则绿色）；`render()` 与 `animateAmount()` 的 4 处写数字统一走 `paintMainAmount`，滚动动画期间说明 span 不会丢；其它数据源仍走原纯数字 + `applyAmountScale`。
+- `render()` vercel 分支：第三行 hint 用 `fiveHourResetText(fiveHourResetsAt)`（`还剩…重置`），无 5h 窗口回退月到期；说明文案 `5小时已用` → `5小时使用`。
+- `widget.js?v=12` → `v=13`；测试断言同步（`5小时使用`、`Vercel AI Gateway`、`paintMainAmount`、主数字=5h 已用%）。
+
+**验证**
+- `node --check lib/index.js` 通过；Vercel 7/7、GCP 6/6 通过。
+- 重载后真实页面（v13）：第一页 DOM `Vercel AI Gateway | 5小时使用 24.7% | 还剩3小时17分钟重置`，fit≈0.87，caption 16.3px/value 31.1px（视觉约 14/27px），截图确认提供商名在顶、「5小时使用」在百分比左、倒计时单行；第二页仍为 `Vercel Token Pass | 月额度 95.1% | 当月套餐还剩30天到期`，fit≈0.93，未受影响。
